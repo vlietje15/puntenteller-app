@@ -15,7 +15,9 @@
 :root{color-scheme:dark;--ink:#f6f3ee;--dim:#b9b2ab;--card:#23221e;--top:#1c1c1d;--line:#ffffff1f;--pur:#a78bf0;--purb:#8a70d0;--yel:#f6c343;--red:#ff6961;--grn:#62cf6b}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;color:var(--ink);background:#1c1c1d linear-gradient(160deg,#40375a,#4c4245 42%,#54483a 70%,#62521f) fixed;font:17px/1.4 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+#app{height:100%;overflow:hidden auto}
+#app,.list{scrollbar-width:none;-webkit-overflow-scrolling:touch}#app::-webkit-scrollbar,.list::-webkit-scrollbar{display:none}
+body{margin:0;color:var(--ink);background:#1c1c1d linear-gradient(160deg,#40375a,#4c4245 42%,#54483a 70%,#62521f) fixed;font:17px/1.4 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 button:disabled{opacity:.3;cursor:default}
 :focus-visible{outline:3px solid var(--pur);outline-offset:2px}
@@ -36,7 +38,7 @@ header{padding-top:env(safe-area-inset-top)}@media(display-mode:standalone){html
 header{background:var(--top);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
 .bar{display:flex;gap:10px;align-items:center;padding:12px 16px;max-width:980px;margin:auto}
 .bar h1{flex:1}
-.page{max-width:640px;margin:auto;padding:12px 16px calc(80px + env(safe-area-inset-bottom))}
+.page{max-width:640px;margin:auto;padding:12px 16px calc(28px + env(safe-area-inset-bottom))}
 .card{background:var(--card);border-radius:22px;padding:4px 16px;box-shadow:inset 0 1px #ffffff1a}
 .row{display:flex;align-items:center;gap:12px;min-height:60px;width:100%;text-align:left;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
@@ -67,8 +69,11 @@ form{display:flex;gap:10px;align-items:center;padding:8px 0}
 #disp{grid-template-columns:minmax(0,1fr);align-content:center;line-height:1.15;overflow:hidden;padding:0 10px}#disp.sum{font-size:32px}#disp small{max-width:100%;display:flex;justify-content:flex-end;white-space:nowrap;overflow:hidden;font-size:16px;font-weight:600;color:var(--dim)}
 .ed{max-width:980px;margin:0 auto 10px;display:flex;justify-content:space-between;align-items:center;color:var(--pur)}
 .ed button{min-height:44px;padding:0 8px;color:var(--ink);text-decoration:underline}
+.fold{border-top:1px solid var(--line)}.fold form{border-top:1px solid var(--line);padding-block:12px}
+.chev svg{transition:transform .2s;transform:rotate(90deg)}[aria-expanded=true] .chev svg{transform:rotate(-90deg)}
 .chips{display:flex;flex-wrap:wrap;gap:10px}
 .chips button{display:flex;align-items:center;gap:6px;min-height:46px;padding:0 18px 0 12px;border-radius:23px;background:var(--card);border:1px solid var(--line);font-weight:600;max-width:100%;overflow-wrap:anywhere}.chips svg{color:var(--grn);width:20px;height:20px}
+.page:has(.start){padding-bottom:0}
 .start{position:sticky;bottom:0;padding:12px 0 calc(16px + env(safe-area-inset-bottom));margin-top:14px}.start .big{margin:0;min-height:58px;background:var(--yel);color:#1d1a12;font-size:19px;opacity:1}.start .big:disabled{background:#6c6557;color:#d8d2c6}
 .more{display:flex;align-items:center;gap:10px;width:100%;max-width:640px;margin:6px auto;min-height:48px;padding:0 24px;color:var(--yel);font-weight:600}
 .list{overflow-y:auto;padding:14px 16px}
@@ -83,7 +88,7 @@ form{display:flex;gap:10px;align-items:center;padding:8px 0}
 .pad .op{background:#574b7c;font-size:30px}.pad .op:active{background:#7461a8}.pad .go{grid-column:span 2}.pad .fn{background:none}.pad .go{background:var(--yel);color:#1d1a12}
 @media(min-width:760px){.game{grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto auto minmax(0,1fr)}.game header,.entry{grid-column:1/-1}.pad{border-radius:0;align-content:start;padding:20px}.pad button{height:68px}}
 </style>
-<div id="app" style="height:100%"><p style="padding:32px 16px">Spellen laden…</p></div>
+<div id="app"><p style="padding:32px 16px">Spellen laden…</p></div>
 <div id="note" role="status"></div>
 <script>
 {
@@ -153,6 +158,9 @@ const when=ms=>{const d=new Date(ms),h=d.toLocaleTimeString('nl-NL',{hour:'2-dig
 
 /* schermen */
 const head=(t,back,r='')=>`<header><div class="bar">${back?`<button class="r" id="back" data-a="back" aria-label="Terug">${ic('back')}</button>`:''}<h1>${esc(t)}</h1>${r}</div></header>`;
+const rijen=a=>`${a.map((p,i)=>`<div class="row"><button class="ic red" data-a="off" data-i="${esc(p.id)}" aria-label="${esc(p.name)} uit het spel halen">${ic('minus')}</button><b>${esc(p.name)}</b><button class="ic yel" data-a="up" data-i="${esc(p.id)}" aria-label="${esc(p.name)} omhoog"${i?'':' disabled'}>${ic('up')}</button><button class="ic yel" data-a="down" data-i="${esc(p.id)}" aria-label="${esc(p.name)} omlaag"${i<a.length-1?'':' disabled'}>${ic('down')}</button></div>`).join('')}`;
+const invoer=()=>`<form data-f="player"><input id="newplayer" maxlength="30" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Naam" aria-label="Naam van de speler"><button class="ic grn" aria-label="Speler toevoegen">${ic('plus')}</button></form>`;
+const snel=o=>`<div class="chips">${o.map(n=>`<button data-a="add" data-i="${esc(n)}" aria-label="${esc(n)} toevoegen">${ic('plus')}${esc(n)}</button>`).join('')}</div>`;
 const V={
 home(){
   const l=games();
@@ -169,14 +177,14 @@ set(g){
   return head('Spelinstellingen',1)+`<main class="page"><h2>Naam</h2><input id="gname" maxlength="40" autocomplete="off" aria-label="Naam van het spel" value="${esc(g.name)}">
   <h2>Stand</h2><div class="card"><button class="row" data-a="go" data-i="rank"><b>Ranglijst</b>${top.length?crown+`<span>${esc(top.map(p=>p.name).join(', '))}</span>`:''}<span class="yel">${ic('next')}</span></button><button class="row" data-a="go" data-i="hist"><b>Geschiedenis</b><span>${n1(turns().filter(t=>live(t,g)).length,'beurt','beurten')}</span><span class="yel">${ic('next')}</span></button>
   <div class="row"><b id="hl">Hoger is beter</b><button class="sw" id="high" role="switch" aria-checked="${!!g.high}" aria-labelledby="hl" data-a="high"><i></i></button></div></div>
-  <h2>Spelers</h2><div class="card"><button class="row" data-a="go" data-i="who"><span class="grow"><b>Spelers aanpassen</b><small>${esc(a.map(p=>p.name).join(', ')||'Nog geen spelers')}</small></span><span class="yel">${ic('next')}</span></button></div>
+  <h2>Spelers</h2><div class="card"><button class="row" id="plopen" data-a="fold" aria-expanded="${!!S.pl}"><span class="grow"><b>Spelers aanpassen</b><small>${esc(a.map(p=>p.name).join(', ')||'Nog geen spelers')}</small></span><span class="yel chev">${ic('next')}</span></button>${S.pl?`<div class="fold">${rijen(a)}${invoer()}</div>`:''}</div>${S.pl&&pool(g).length?`<h2>Eerder meegespeeld</h2>${snel(pool(g))}`:''}
   <h2>Ronde</h2>  <button class="big ghost" style="margin-top:0" data-a="round">${arm==='round'?'Zeker? Alle scores gaan naar 0':'Nieuwe ronde beginnen'}</button><p>De oude scores blijven zichtbaar in de geschiedenis.</p>
   <h2>Spel</h2><button class="big danger" style="margin-top:0" data-a="kill"${tLoaded?'':' disabled'}>${arm==='kill'?'Zeker? Dit kan niet terug':'Spel verwijderen'}</button></main>`},
 who(g){
   const a=act(g),o=pool(g),nieuw=!turns().some(t=>live(t,g));
-  return head(S.v.includes('game')?'Spelers':g.name,1)+`<main class="page"><h2 style="margin-top:14px">${a.length||o.length?'Nieuwe speler':'Wie doen er mee?'}</h2><div class="card"><form data-f="player"><input id="newplayer" maxlength="30" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Naam" aria-label="Naam van de speler"><button class="ic grn" aria-label="Speler toevoegen">${ic('plus')}</button></form></div>
-  ${o.length?`<h2>Eerder meegespeeld</h2><div class="chips">${o.map(n=>`<button data-a="add" data-i="${esc(n)}" aria-label="${esc(n)} toevoegen">${ic('plus')}${esc(n)}</button>`).join('')}</div>`:''}
-  ${a.length?`<h2>Doen mee, op volgorde van beurt</h2><div class="card">${a.map((p,i)=>`<div class="row"><button class="ic red" data-a="off" data-i="${esc(p.id)}" aria-label="${esc(p.name)} uit het spel halen">${ic('minus')}</button><b>${esc(p.name)}</b><button class="ic yel" data-a="up" data-i="${esc(p.id)}" aria-label="${esc(p.name)} omhoog"${i?'':' disabled'}>${ic('up')}</button><button class="ic yel" data-a="down" data-i="${esc(p.id)}" aria-label="${esc(p.name)} omlaag"${i<a.length-1?'':' disabled'}>${ic('down')}</button></div>`).join('')}</div>`:''}
+  return head(S.v.includes('game')?'Spelers':g.name,1)+`<main class="page"><h2 style="margin-top:14px">${a.length||o.length?'Nieuwe speler':'Wie doen er mee?'}</h2><div class="card">${invoer()}</div>
+  ${o.length?`<h2>Eerder meegespeeld</h2>${snel(o)}`:''}
+  ${a.length?`<h2>Doen mee, op volgorde van beurt</h2><div class="card">${rijen(a)}</div>`:''}
   <div class="start"><button class="big" data-a="start"${a.length?'':' disabled'}>${nieuw?'Beginnen met tellen':'Verder met tellen'}</button></div></main>`},
 rank(g){
   const a=stand(g).sort((x,y)=>g.high?y.s-x.s:x.s-y.s),m=Math.max(1,...a.map(p=>Math.abs(p.s)));
@@ -205,11 +213,11 @@ function draw(force){
   if(!force&&f?.tagName==='INPUT'){dirty=true;return}
   dirty=false;
   if(S.v.at(-1)!=='home'&&!game()){if(!gLoaded)return;S.v=['home'];S.g=null}
-  const v=S.v.at(-1),same=shown===v,y=document.scrollingElement.scrollTop,ly=document.querySelector('.list')?.scrollTop,fid=f?.id;
+  const v=S.v.at(-1),same=shown===v,y=app.scrollTop,ly=document.querySelector('.list')?.scrollTop,fid=f?.id;
   const keep={};if(same)for(const i of app.querySelectorAll('form input'))keep[i.id]=i.value;
   app.innerHTML=V[v](game());shown=v;disp();
   for(const i in keep)if($(i))$(i).value=keep[i];
-  document.scrollingElement.scrollTop=same?y:0;
+  app.scrollTop=same?y:0;
   const l=document.querySelector('.list');if(l){if(same&&ly)l.scrollTop=ly;l.querySelector('.on')?.scrollIntoView({block:'nearest'})}
   if(same&&fid&&f.tagName!=='INPUT')$(fid)?.focus({preventScroll:true});
 }
@@ -226,7 +234,8 @@ const A={
   back(){S.v.pop();S.edit=null;S.e='';S.neg=false},
   open(i){open(i);if(!act(game()).length)S.v=['home','who']},
   start(){addP($('newplayer').value);$('newplayer').value='';S.v=['home','game']},
-  go(v){S.v.push(v)},
+  go(v){S.v.push(v);S.pl=false},
+  fold(){S.pl=!S.pl},
   sign(){S.neg=!S.neg;disp();return 1},
   d(n){const l=S.e.split(OP).at(-1);if(l==='0')S.e=S.e.slice(0,-1)+n;else if(l.length<6&&S.e.length<200)S.e+=n;disp();return 1},
   op(o){if(S.e!==''&&S.e.length<200)S.e=S.e.replace(/[+−×]$/,'')+o;disp();return 1},
