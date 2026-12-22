@@ -46,6 +46,7 @@ header{background:var(--top);border-bottom:1px solid var(--line);position:sticky
 .red{color:var(--red)}.grn{color:var(--grn)}.yel{color:var(--yel)}
 .val{font-size:28px;font-variant-numeric:tabular-nums}
 .big{display:block;width:100%;min-height:52px;border-radius:16px;background:var(--purb);color:#fff;font-weight:700;margin-top:14px}
+.danger{background:#cf352d}.danger:active{background:#a92720}
 .ghost{background:var(--card);font-weight:600}
 .sw{width:64px;height:34px;border-radius:17px;background:#55524d;padding:3px;flex:none}
 .sw i{display:block;width:34px;height:28px;border-radius:14px;background:#fff}
@@ -170,7 +171,7 @@ set(g){
   <div class="row"><b id="hl">Hoger is beter</b><button class="sw" id="high" role="switch" aria-checked="${!!g.high}" aria-labelledby="hl" data-a="high"><i></i></button></div></div>
   <h2>Spelers</h2><div class="card"><button class="row" data-a="go" data-i="who"><span class="grow"><b>Spelers aanpassen</b><small>${esc(a.map(p=>p.name).join(', ')||'Nog geen spelers')}</small></span><span class="yel">${ic('next')}</span></button></div>
   <h2>Ronde</h2>  <button class="big ghost" style="margin-top:0" data-a="round">${arm==='round'?'Zeker? Alle scores gaan naar 0':'Nieuwe ronde beginnen'}</button><p>De oude scores blijven zichtbaar in de geschiedenis.</p>
-  <h2>Spel</h2><button class="big ghost red" style="margin-top:0" data-a="kill"${tLoaded?'':' disabled'}>${arm==='kill'?'Zeker? Dit kan niet terug':'Spel verwijderen'}</button></main>`},
+  <h2>Spel</h2><button class="big danger" style="margin-top:0" data-a="kill"${tLoaded?'':' disabled'}>${arm==='kill'?'Zeker? Dit kan niet terug':'Spel verwijderen'}</button></main>`},
 who(g){
   const a=act(g),o=pool(g),nieuw=!turns().some(t=>live(t,g));
   return head(S.v.includes('game')?'Spelers':g.name,1)+`<main class="page"><h2 style="margin-top:14px">${a.length||o.length?'Nieuwe speler':'Wie doen er mee?'}</h2><div class="card"><form data-f="player"><input id="newplayer" maxlength="30" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Naam" aria-label="Naam van de speler"><button class="ic grn" aria-label="Speler toevoegen">${ic('plus')}</button></form></div>
