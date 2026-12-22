@@ -30,7 +30,7 @@ p{margin:8px 16px;color:var(--dim);font-size:15px}
 #note{position:fixed;left:50%;top:12px;pointer-events:none;transform:translateX(-50%);background:#111;border:1px solid var(--line);border-radius:14px;padding:10px 16px;font-size:15px;width:max-content;max-width:calc(100% - 32px);z-index:5}
 #note:empty{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-header{padding-top:env(safe-area-inset-top)}#note{margin-top:env(safe-area-inset-top)}body{user-select:none;-webkit-user-select:none}input{user-select:text;-webkit-user-select:text}
+header{padding-top:calc(env(safe-area-inset-top) - 6px)}@media(display-mode:standalone){html,body,#app{height:100vh!important}body{overscroll-behavior:none}body .bar{padding:4px 16px 8px}body .entry{padding-block:10px}body .pad button{height:clamp(44px,7.2vh,64px)}}#note{margin-top:env(safe-area-inset-top)}body{user-select:none;-webkit-user-select:none}input{user-select:text;-webkit-user-select:text}
 </style></head><body>
 <style>
 header{background:var(--top);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
@@ -66,13 +66,17 @@ form{display:flex;gap:10px;align-items:center;padding:8px 0}
 #disp{grid-template-columns:minmax(0,1fr);align-content:center;line-height:1.15;overflow:hidden;padding:0 10px}#disp.sum{font-size:32px}#disp small{max-width:100%;display:flex;justify-content:flex-end;white-space:nowrap;overflow:hidden;font-size:16px;font-weight:600;color:var(--dim)}
 .ed{max-width:980px;margin:0 auto 10px;display:flex;justify-content:space-between;align-items:center;color:var(--pur)}
 .ed button{min-height:44px;padding:0 8px;color:var(--ink);text-decoration:underline}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chips button{display:flex;align-items:center;gap:6px;min-height:46px;padding:0 18px 0 12px;border-radius:23px;background:var(--card);border:1px solid var(--line);font-weight:600;max-width:100%;overflow-wrap:anywhere}.chips svg{color:var(--grn);width:20px;height:20px}
+.start{position:sticky;bottom:0;padding:12px 0 calc(16px + env(safe-area-inset-bottom));margin-top:14px}.start .big{margin:0;min-height:58px;background:var(--yel);color:#1d1a12;font-size:19px;opacity:1}.start .big:disabled{background:#6c6557;color:#d8d2c6}
+.more{display:flex;align-items:center;gap:10px;width:100%;max-width:640px;margin:6px auto;min-height:48px;padding:0 24px;color:var(--yel);font-weight:600}
 .list{overflow-y:auto;padding:14px 16px}
 .pl{display:flex;align-items:center;gap:12px;width:100%;max-width:640px;margin:auto;text-align:left;position:relative;padding:8px 18px 8px 30px;border-radius:20px;min-height:68px;font-size:19px;font-weight:600}
 .pl .grow span{display:flex;gap:10px;align-items:center}
 .pl .val{font-size:38px;font-weight:500;line-height:1}
 .pl.on{background:var(--card);color:var(--pur)}
 .pl.on::before{content:"";position:absolute;left:14px;top:14px;bottom:14px;width:4px;border-radius:2px;background:var(--pur)}
-.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:12px 10px max(14px,env(safe-area-inset-bottom));background:#3f3932;border-radius:26px 26px 0 0}
+.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:12px 10px max(14px,calc(env(safe-area-inset-bottom) - 16px));background:#3f3932;border-radius:26px 26px 0 0}
 .pad button{height:clamp(44px,7.4dvh,62px);border-radius:14px;background:#7b756e;font-size:27px;font-weight:600;display:grid;place-items:center}
 .pad button:active{background:#99928a}
 .pad .op{background:#574b7c;font-size:30px}.pad .op:active{background:#7461a8}.pad .go{grid-column:span 2}.pad .fn{background:none}.pad .go{background:var(--yel);color:#1d1a12}
@@ -128,6 +132,12 @@ function openT(id){
 
 /* rekenen */
 const game=()=>G.get(S.g);
+const games=()=>[...G].filter(([i])=>i!=='_people').sort((a,b)=>(b[1].used||0)-(a[1].used||0));
+function pool(g){ /* eerder ingevoerde namen, recentste spel eerst */
+  const m=new Map,mee=new Set(act(g).map(p=>p.name.toLowerCase()));
+  const all=[...(g.players||[]),...games().flatMap(([,x])=>x.players||[]),...(G.get('_people')?.names||[]).map(name=>({name}))];
+  for(const p of all){const k=p.name.toLowerCase();if(!mee.has(k)&&!m.has(k))m.set(k,p.name)}
+  return[...m.values()]}
 const act=g=>(g.players||[]).filter(p=>!p.off);
 const turns=()=>[...T].map(([id,t])=>({id,...t})).sort((a,b)=>a.at-b.at||(a.id<b.id?-1:1));
 const live=(t,g)=>!t.x&&t.r===g.round;
@@ -144,25 +154,29 @@ const when=ms=>{const d=new Date(ms),h=d.toLocaleTimeString('nl-NL',{hour:'2-dig
 const head=(t,back,r='')=>`<header><div class="bar">${back?`<button class="r" id="back" data-a="back" aria-label="Terug">${ic('back')}</button>`:''}<h1>${esc(t)}</h1>${r}</div></header>`;
 const V={
 home(){
-  const l=[...G].sort((a,b)=>(b[1].used||0)-(a[1].used||0));
+  const l=games();
   return head('Puntenteller')+`<main class="page">${l.length?`<h2>Spellen</h2><div class="card">${l.map(([id,g])=>`<button class="row" data-a="open" data-i="${esc(id)}"><span class="grow"><b>${esc(g.name)}</b><small>${esc(act(g).map(p=>p.name).join(', ')||'Nog geen spelers')}</small></span><span class="yel">${ic('next')}</span></button>`).join('')}</div>`:'<p style="font-size:17px;margin-top:32px">Begin met een spel. Daarna voeg je de spelers toe en kun je tellen.</p>'}
   <h2>Nieuw spel</h2><div class="card"><form data-f="game"><input id="newgame" maxlength="40" autocomplete="off" placeholder="Naam van het spel" aria-label="Naam van het spel"><button class="ic grn" aria-label="Spel maken">${ic('plus')}</button></form></div></main>`},
 game(g){
   const st=stand(g),ed=S.edit&&T.get(S.edit);
   return `<div class="game">${head(g.name,1,`<button class="r" id="tohist" data-a="go" data-i="hist" aria-label="Geschiedenis">${ic('hist')}</button><button class="r" id="toset" data-a="go" data-i="set" aria-label="Spelinstellingen" style="color:var(--pur)">${ic('set')}</button>`)}
   <section class="entry">${ed?`<div class="ed" style="display:flex"><span>Score van ${esc(ed.n)} wijzigen (was ${ed.v})</span><button data-a="noedit">Annuleren</button></div>`:''}<div><button class="sign${S.neg?' neg':''}" id="sign" data-a="sign"></button><output id="disp"></output><button class="undo" id="undo" data-a="undo" aria-label="Laatste score ongedaan maken"${turns().some(t=>live(t,g))&&!ed?'':' disabled'}>${ic('undo')}</button></div></section>
-  <main class="list">${st.map(p=>`<button class="pl${p.id===(ed?ed.p:cur(g))?' on':''}" id="p-${esc(p.id)}" data-a="turn" data-i="${esc(p.id)}"><span class="grow"><span>${esc(p.name)}${p.top?crown:''}</span><small>${n1(p.n,'beurt','beurten')}</small></span><span class="val">${p.s}</span></button>`).join('')||'<p style="font-size:17px">Nog geen spelers.</p><button class="big" style="max-width:640px;margin:14px auto" data-a="go" data-i="set">Spelers toevoegen</button>'}</main>
+  <main class="list">${st.map(p=>`<button class="pl${p.id===(ed?ed.p:cur(g))?' on':''}" id="p-${esc(p.id)}" data-a="turn" data-i="${esc(p.id)}"><span class="grow"><span>${esc(p.name)}${p.top?crown:''}</span><small>${n1(p.n,'beurt','beurten')}</small></span><span class="val">${p.s}</span></button>`).join('')}${ed?'':`<button class="more" id="more" data-a="go" data-i="who">${ic('plus')}Speler toevoegen</button>`}</main>
   <div class="pad">${[1,2,3,'+',4,5,6,'−',7,8,9,'×'].map(n=>+n?`<button data-a="d" data-i="${n}">${n}</button>`:`<button class="op" data-a="op" data-i="${n}" aria-label="${{'+':'Plus','−':'Min','×':'Keer'}[n]}">${n}</button>`).join('')}<button class="fn" data-a="bs" aria-label="Wis cijfer">${ic('del')}</button><button data-a="d" data-i="0">0</button><button class="go" id="ok" data-a="ok" aria-label="Score opslaan"${st.length&&tLoaded?'':' disabled'}>${ic('go')}</button></div></div>`},
 set(g){
-  const a=act(g),top=stand(g).filter(p=>p.top),names=new Set(a.map(p=>p.name.toLowerCase())),oth=new Map;
-  for(const x of[g,...G.values()])for(const p of x.players||[]){const k=p.name.toLowerCase();if(!names.has(k)&&!oth.has(k))oth.set(k,p.name)}
+  const a=act(g),top=stand(g).filter(p=>p.top);
   return head('Spelinstellingen',1)+`<main class="page"><h2>Naam</h2><input id="gname" maxlength="40" autocomplete="off" aria-label="Naam van het spel" value="${esc(g.name)}">
   <h2>Stand</h2><div class="card"><button class="row" data-a="go" data-i="rank"><b>Ranglijst</b>${top.length?crown+`<span>${esc(top.map(p=>p.name).join(', '))}</span>`:''}<span class="yel">${ic('next')}</span></button><button class="row" data-a="go" data-i="hist"><b>Geschiedenis</b><span>${n1(turns().filter(t=>live(t,g)).length,'beurt','beurten')}</span><span class="yel">${ic('next')}</span></button>
   <div class="row"><b id="hl">Hoger is beter</b><button class="sw" id="high" role="switch" aria-checked="${!!g.high}" aria-labelledby="hl" data-a="high"><i></i></button></div></div>
-  <h2>Spelers</h2><div class="card">${a.map((p,i)=>`<div class="row"><button class="ic red" data-a="off" data-i="${esc(p.id)}" aria-label="${esc(p.name)} uit het spel halen">${ic('minus')}</button><b>${esc(p.name)}</b><button class="ic yel" data-a="up" data-i="${esc(p.id)}" aria-label="${esc(p.name)} omhoog"${i?'':' disabled'}>${ic('up')}</button><button class="ic yel" data-a="down" data-i="${esc(p.id)}" aria-label="${esc(p.name)} omlaag"${i<a.length-1?'':' disabled'}>${ic('down')}</button></div>`).join('')}<form class="row" data-f="player"><input id="newplayer" maxlength="30" autocomplete="off" placeholder="Nieuwe speler" aria-label="Nieuwe speler"><button class="ic grn" aria-label="Speler toevoegen">${ic('plus')}</button></form></div>
-  ${oth.size?`<h2>Andere spelers</h2><div class="card">${[...oth.values()].map(n=>`<button class="row" data-a="add" data-i="${esc(n)}"><span class="ic grn">${ic('plus')}</span><b>${esc(n)}</b></button>`).join('')}</div>`:''}
-  <button class="big ghost" data-a="round">${arm==='round'?'Zeker? Alle scores gaan naar 0':'Nieuwe ronde beginnen'}</button><p>De oude scores blijven zichtbaar in de geschiedenis.</p>
-  <button class="big ghost red" data-a="kill"${tLoaded?'':' disabled'}>${arm==='kill'?'Zeker? Dit kan niet terug':'Spel verwijderen'}</button></main>`},
+  <h2>Spelers</h2><div class="card"><button class="row" data-a="go" data-i="who"><span class="grow"><b>Spelers aanpassen</b><small>${esc(a.map(p=>p.name).join(', ')||'Nog geen spelers')}</small></span><span class="yel">${ic('next')}</span></button></div>
+  <h2>Ronde</h2>  <button class="big ghost" style="margin-top:0" data-a="round">${arm==='round'?'Zeker? Alle scores gaan naar 0':'Nieuwe ronde beginnen'}</button><p>De oude scores blijven zichtbaar in de geschiedenis.</p>
+  <h2>Spel</h2><button class="big ghost red" style="margin-top:0" data-a="kill"${tLoaded?'':' disabled'}>${arm==='kill'?'Zeker? Dit kan niet terug':'Spel verwijderen'}</button></main>`},
+who(g){
+  const a=act(g),o=pool(g),nieuw=!turns().some(t=>live(t,g));
+  return head(S.v.includes('game')?'Spelers':g.name,1)+`<main class="page"><h2 style="margin-top:14px">${a.length||o.length?'Nieuwe speler':'Wie doen er mee?'}</h2><div class="card"><form data-f="player"><input id="newplayer" maxlength="30" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Naam" aria-label="Naam van de speler"><button class="ic grn" aria-label="Speler toevoegen">${ic('plus')}</button></form></div>
+  ${o.length?`<h2>Eerder meegespeeld</h2><div class="chips">${o.map(n=>`<button data-a="add" data-i="${esc(n)}" aria-label="${esc(n)} toevoegen">${ic('plus')}${esc(n)}</button>`).join('')}</div>`:''}
+  ${a.length?`<h2>Doen mee, op volgorde van beurt</h2><div class="card">${a.map((p,i)=>`<div class="row"><button class="ic red" data-a="off" data-i="${esc(p.id)}" aria-label="${esc(p.name)} uit het spel halen">${ic('minus')}</button><b>${esc(p.name)}</b><button class="ic yel" data-a="up" data-i="${esc(p.id)}" aria-label="${esc(p.name)} omhoog"${i?'':' disabled'}>${ic('up')}</button><button class="ic yel" data-a="down" data-i="${esc(p.id)}" aria-label="${esc(p.name)} omlaag"${i<a.length-1?'':' disabled'}>${ic('down')}</button></div>`).join('')}</div>`:''}
+  <div class="start"><button class="big" data-a="start"${a.length?'':' disabled'}>${nieuw?'Beginnen met tellen':'Verder met tellen'}</button></div></main>`},
 rank(g){
   const a=stand(g).sort((x,y)=>g.high?y.s-x.s:x.s-y.s),m=Math.max(1,...a.map(p=>Math.abs(p.s)));
   return head('Ranglijst',1)+`<main class="page"><p>${g.high?'Hoogste':'Laagste'} score staat bovenaan.</p><div class="card">${a.map(p=>`<div><div class="row" style="border:0"><span class="num">${1+a.filter(q=>g.high?q.s>p.s:q.s<p.s).length}</span><span class="grow"><b>${esc(p.name)}</b><small>${n1(p.n,'beurt','beurten')}${p.n?', gemiddeld '+(p.s/p.n).toLocaleString('nl-NL',{maximumFractionDigits:1}):''}</small></span>${p.top?crown:''}<span class="val">${p.s}</span></div><div class="track${p.top?' one':''}"><i style="width:${Math.abs(p.s)/m*100}%"></i></div></div>`).join('')||'<p>Nog geen spelers.</p>'}</div></main>`},
@@ -209,7 +223,8 @@ function addP(name){
 }
 const A={
   back(){S.v.pop();S.edit=null;S.e='';S.neg=false},
-  open,
+  open(i){open(i);if(!act(game()).length)S.v=['home','who']},
+  start(){addP($('newplayer').value);$('newplayer').value='';S.v=['home','game']},
   go(v){S.v.push(v)},
   sign(){S.neg=!S.neg;disp();return 1},
   d(n){const l=S.e.split(OP).at(-1);if(l==='0')S.e=S.e.slice(0,-1)+n;else if(l.length<6&&S.e.length<200)S.e+=n;disp();return 1},
@@ -228,17 +243,18 @@ const A={
   noedit(){S.edit=null;S.e='';S.neg=false;S.v.pop()},
   x(i){setT(i,{x:!T.get(i).x})},
   high(){setG(S.g,{high:!game().high})},
-  off(i){setG(S.g,{players:game().players.map(p=>p.id===i?{...p,off:true}:p)})},
+  off(i){const ps=game().players,leeg=tLoaded&&!turns().some(t=>t.p===i);setG(S.g,{players:leeg?ps.filter(p=>p.id!==i):ps.map(p=>p.id===i?{...p,off:true}:p)})},
   add:addP,
   up(i){move(i,-1)},down(i){move(i,1)},
   round(){if(arm!=='round'){arm='round';return}arm='';const g=game();setG(S.g,{round:g.round+1,turn:act(g)[0]?.id||''});S.v=['home','game'];note('Nieuwe ronde')},
-  async kill(){if(arm!=='kill'){arm='kill';return}arm='';const id=S.g,ids=[...T.keys()];tid++;unT?.();unT=null;S.v=['home'];S.g=null;G.delete(id);T=new Map;draw(true);
+  async kill(){if(arm!=='kill'){arm='kill';return}arm='';const id=S.g,ids=[...T.keys()],oud=G.get('_people')?.names||[],heb=new Set(oud.map(n=>n.toLowerCase()));
+    setG('_people',{names:[...oud,...(game().players||[]).map(p=>p.name).filter(n=>!heb.has(n.toLowerCase()))].slice(-60)});tid++;unT?.();unT=null;S.v=['home'];S.g=null;G.delete(id);T=new Map;draw(true);
     for(const t of ids)await save(`games/${id}/turns/${t}`,null);await save('games/'+id,null)}
 };
 function move(i,d){const g=game(),a=act(g),k=a.findIndex(p=>p.id===i),q=a[k+d];if(!q)return;const ps=[...g.players],x=ps.findIndex(p=>p.id===i),y=ps.findIndex(p=>p.id===q.id);[ps[x],ps[y]]=[ps[y],ps[x]];setG(S.g,{players:ps})}
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;if(a!==arm)arm='';if(A[a](b.dataset.i)!==1)draw(true)});
 app.addEventListener('submit',e=>{e.preventDefault();const i=e.target.querySelector('input'),v=i.value.trim();if(!v)return i.focus();i.value='';
-  if(e.target.dataset.f==='game'){const id=uid();G.set(id,{});setG(id,{name:v,high:true,round:1,turn:'',used:Date.now(),players:[]});open(id);S.v.push('set');draw(true)}
+  if(e.target.dataset.f==='game'){const id=uid();G.set(id,{});setG(id,{name:v,high:true,round:1,turn:'',used:Date.now(),players:[]});open(id);S.v=['home','who'];draw(true);if(!pool(game()).length)$('newplayer').focus()}
   else{addP(v);draw(true);$('newplayer').focus()}});
 app.addEventListener('change',e=>{if(e.target.id==='gname'&&game()){const v=e.target.value.trim();if(v)setG(S.g,{name:v});else e.target.value=game().name}});
 app.addEventListener('focusout',()=>setTimeout(()=>{if(dirty)draw()},300));
@@ -250,7 +266,7 @@ addEventListener('keydown',e=>{if(!ready||S.v.at(-1)!=='game'||e.metaKey||e.ctrl
 function begin(){
   ready=true;
   if(S.g&&G.has(S.g)){if(!unT)openT(S.g)}
-  else if(!S.g&&G.size===1&&!S.seen)open([...G.keys()][0]);
+  else if(!S.g&&games().length===1&&!S.seen)A.open(games()[0][0]);
   S.seen=true;draw(true);
 }
 async function start(d){
