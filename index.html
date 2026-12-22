@@ -15,7 +15,7 @@
 :root{color-scheme:dark;--ink:#f6f3ee;--dim:#b9b2ab;--card:#23221e;--top:#1c1c1d;--line:#ffffff1f;--pur:#a78bf0;--purb:#8a70d0;--yel:#f6c343;--red:#ff6961;--grn:#62cf6b}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;color:var(--ink);background:#4c4245 linear-gradient(160deg,#40375a,#4c4245 42%,#54483a 70%,#62521f) fixed;font:17px/1.4 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;color:var(--ink);background:#1c1c1d linear-gradient(160deg,#40375a,#4c4245 42%,#54483a 70%,#62521f) fixed;font:17px/1.4 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 button:disabled{opacity:.3;cursor:default}
 :focus-visible{outline:3px solid var(--pur);outline-offset:2px}
@@ -30,7 +30,7 @@ p{margin:8px 16px;color:var(--dim);font-size:15px}
 #note{position:fixed;left:50%;top:12px;pointer-events:none;transform:translateX(-50%);background:#111;border:1px solid var(--line);border-radius:14px;padding:10px 16px;font-size:15px;width:max-content;max-width:calc(100% - 32px);z-index:5}
 #note:empty{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-header{padding-top:calc(env(safe-area-inset-top) - 6px)}@media(display-mode:standalone){html,body,#app{height:100vh!important}body{overscroll-behavior:none}body .bar{padding:4px 16px 8px}body .entry{padding-block:10px}body .pad button{height:clamp(44px,7.2vh,64px)}}#note{margin-top:env(safe-area-inset-top)}body{user-select:none;-webkit-user-select:none}input{user-select:text;-webkit-user-select:text}
+header{padding-top:env(safe-area-inset-top)}@media(display-mode:standalone){html,body,#app{height:100vh!important}body{overscroll-behavior:none}body .bar{padding:8px 16px;min-height:62px}body .entry{padding-block:10px}body .pad button{height:clamp(44px,7.2vh,64px)}}#note{margin-top:env(safe-area-inset-top)}body{user-select:none;-webkit-user-select:none}input{user-select:text;-webkit-user-select:text}
 </style></head><body>
 <style>
 header{background:var(--top);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
