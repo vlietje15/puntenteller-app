@@ -197,7 +197,9 @@ hist(g){
   return head('Geschiedenis',1)+`<main class="page">${a.length?'<p>Tik op een score om hem te wijzigen.</p>'+h+'</div>':'<p style="font-size:17px;margin-top:32px">Nog geen beurten. Elke score die je invoert, komt hier te staan.</p>'}</main>`}
 };
 const OP=/[+−×]/;
-const calc=e=>e.replace(/[+−×]$/,'').split(/(?=[+−])/).reduce((s,p)=>s+(p[0]==='−'?-1:1)*p.replace(/^[+−]/,'').split('×').reduce((a,b)=>a*(+b||0),p?1:0),0);
+/* × telt voor de hele reeks: op() zet er haakjes omheen, altijd vooraan. Oude sommen zonder haakjes houden hun uitkomst. */
+const strip=e=>{e=e.replace(/[+−×]$/,'');return e.endsWith(')')?e.slice(1,-1):e};
+const calc=e=>(e=strip(e))[0]==='('?calc(String(calc(e.slice(1,e.lastIndexOf(')')))).replace('-','−')+e.slice(e.lastIndexOf(')')+1)):e.split(/(?=[+−])/).reduce((s,p)=>s+(p[0]==='−'?-1:1)*p.replace(/^[+−]/,'').split('×').reduce((a,b)=>a*(+b||0),p?1:0),0);
 const cur=g=>{const a=act(g);return(a.find(p=>p.id===g.turn)||a[0])?.id};
 function disp(){
   const d=$('disp');if(!d)return;
@@ -238,11 +240,11 @@ const A={
   fold(){S.pl=!S.pl},
   sign(){S.neg=!S.neg;disp();return 1},
   d(n){const l=S.e.split(OP).at(-1);if(l==='0')S.e=S.e.slice(0,-1)+n;else if(l.length<6&&S.e.length<200)S.e+=n;disp();return 1},
-  op(o){if(S.e!==''&&S.e.length<200)S.e=S.e.replace(/[+−×]$/,'')+o;disp();return 1},
-  bs(){S.e=S.e.slice(0,-1);disp();return 1},
+  op(o){if(S.e!==''&&S.e.length<200){const e=strip(S.e);S.e=(o==='×'&&/[+−]/.test(e.replace(/^\(.*\)/,''))?`(${e})`:e)+o}disp();return 1},
+  bs(){S.e=/[+−×]$/.test(S.e)?strip(S.e):S.e.slice(0,-1);disp();return 1},
   turn(i){if(!S.edit)setG(S.g,{turn:i})},
   ok(){
-    const g=game(),v=(S.neg?-1:1)*calc(S.e)||0,c=OP.test(S.e)?S.e.replace(/[+−×]$/,''):'',m=S.neg;if(!tLoaded)return;
+    const g=game(),v=(S.neg?-1:1)*calc(S.e)||0,c=OP.test(S.e)?strip(S.e):'',m=S.neg;if(!tLoaded)return;
     if(S.edit){if(S.e==='')return note('Vul eerst een score in'),1;setT(S.edit,{v,c,m});S.edit=null;S.v.pop()}
     else{const a=act(g),k=a.findIndex(p=>p.id===cur(g));if(k<0)return;
       setT(uid(),{p:a[k].id,n:a[k].name,v,at:Date.now(),r:g.round,x:false,c,m});
